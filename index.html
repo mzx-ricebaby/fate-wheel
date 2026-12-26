@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>转个盘 · 选择困难症终结者</title>
+<style>
+  :root {
+    --bg: #0e1016;
+    --card: #171a23;
+    --card-2: #1f2330;
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #f2f4f8;
+    --muted: #9aa3b5;
+    --accent: #ffd166;
+    --accent-ink: #1b1b1f;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(255, 209, 102, 0.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, rgba(77, 150, 255, 0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    width: min(1080px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  header {
+    text-align: center;
+  }
+
+  header h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3.4vw, 32px);
+    letter-spacing: 0.02em;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  main {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  /* ---------- Wheel ---------- */
+  .wheel-area {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: min(78vw, 480px);
+    aspect-ratio: 1 / 1;
+    filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45));
+  }
+
+  #wheel {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .pointer {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 34px;
+    height: 46px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #ffffff 0%, #dfe3ee 100%);
+    clip-path: polygon(12% 0, 88% 0, 50% 100%);
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .pointer::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translateX(-50%);
+  }
+
+  .spin-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 21%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    z-index: 5;
+    background: linear-gradient(180deg, #fff7dd 0%, var(--accent) 100%);
+    color: var(--accent-ink);
+    font-weight: 800;
+    font-size: clamp(13px, 3.6vw, 18px);
+    letter-spacing: 0.06em;
+    box-shadow:
+      0 0 0 5px rgba(14, 16, 22, 0.85),
+      0 6px 16px rgba(0, 0, 0, 0.45),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+    transition: transform 0.12s ease, filter 0.12s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .spin-btn:hover:not(:disabled) { filter: brightness(1.06); }
+  .spin-btn:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.95); }
+  .spin-btn:disabled { cursor: default; filter: saturate(0.7) brightness(0.92); }
+  .spin-btn:focus-visible { outline: 3px solid #4d96ff; outline-offset: 3px; }
+
+  .result {
+    min-height: 52px;
+    min-width: min(78vw, 480px);
+    padding: 12px 22px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    word-break: break-word;
+  }
+
+  .result.win {
+    color: var(--text);
+    font-size: clamp(19px, 3vw, 24px);
+    font-weight: 800;
+    border-color: rgba(255, 209, 102, 0.45);
+    background: linear-gradient(180deg, rgba(255, 209, 102, 0.14), rgba(255, 209, 102, 0.05)), var(--card);
+    animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+
+  .result.win .tag {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.82); opacity: 0.4; }
+    65% { transform: scale(1.06); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    flex: 1 1 320px;
+    max-width: 400px;
+    min-width: 280px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .count {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 184px;
+    resize: vertical;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--text);
+    font: 15px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  textarea:focus { border-color: rgba(255, 209, 102, 0.6); }
+
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -6px 0 0;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button.ghost {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--text);
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  button.ghost:hover:not(:disabled) { background: #272c3b; border-color: rgba(255, 255, 255, 0.18); }
+  button.ghost:active:not(:disabled) { transform: scale(0.97); }
+  button.ghost:disabled { opacity: 0.5; cursor: default; }
+  button.ghost.primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-ink);
+  }
+  button.ghost.primary:hover:not(:disabled) { background: #ffdb85; }
+  button.ghost:focus-visible { outline: 3px solid #4d96ff; outline-offset: 2px; }
+
+  .divider { height: 1px; background: var(--line); margin: 2px 0; }
+
+  .history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .history-head button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+
+  .history-head button:hover { color: var(--text); background: var(--card-2); }
+
+  #historyList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 188px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+  }
+
+  #historyList:empty::after {
+    content: "还没有记录";
+    display: block;
+    padding: 14px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  #historyList li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--card-2);
+    font-size: 14px;
+  }
+
+  #historyList li .idx {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #historyList li .label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  #historyList li .time {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 840px) {
+    body { align-items: flex-start; padding-top: 20px; }
+    main { flex-direction: column; align-items: center; gap: 22px; }
+    .wheel-wrap { width: min(84vw, 420px); }
+    .result { width: 100%; min-width: 0; }
+    .panel { width: 100%; max-width: 480px; }
+    #historyList { max-height: 150px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .result.win { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>转个盘</h1>
+    <p>选不出来？转一下就好 —— 选项会自动保存在本地</p>
+  </header>
+
+  <main>
+    <section class="wheel-area">
+      <div class="wheel-wrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" aria-label="转个盘"></canvas>
+        <button class="spin-btn" id="spinBtn" type="button">开始</button>
+      </div>
+      <div class="result" id="result" role="status" aria-live="polite">点击「开始」抽奖</div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>选项</h2>
+        <span class="count" id="count">8 个</span>
+      </div>
+      <textarea id="optionsInput" spellcheck="false" aria-label="选项，每行一个"></textarea>
+      <p class="hint">每行一个选项，最多 60 个；按空格键也可以开始抽奖。</p>
+      <div class="row">
+        <button class="ghost primary" id="applyBtn" type="button">应用选项</button>
+        <button class="ghost" id="shuffleBtn" type="button">打乱顺序</button>
+        <button class="ghost" id="resetBtn" type="button">恢复默认</button>
+      </div>
+      <div class="divider"></div>
+      <div class="history-head">
+        <span>抽奖记录</span>
+        <button id="clearHistory" type="button">清空记录</button>
+      </div>
+      <ol id="historyList"></ol>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_OPTIONS = 60;
+  var MAX_HISTORY = 30;
+  var PALETTE = [
+    "#EF476F", "#F78C6B", "#FFD166", "#06D6A0", "#118AB2",
+    "#B983FF", "#4D96FF", "#FF9F45", "#2EC4B6", "#E76F51"
+  ];
+  var DEFAULT_OPTIONS = ["火锅", "烧烤", "日料", "汉堡", "披萨", "面条", "沙拉", "炸鸡"];
+  var KEY_OPTIONS = "wheel.options.v1";
+  var KEY_HISTORY = "wheel.history.v1";
+  var FONT_STACK = 'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+  var canvas = document.getElementById("wheel");
+  var ctx = canvas.getContext("2d");
+  var spinBtn = document.getElementById("spinBtn");
+  var resultEl = document.getElementById("result");
+  var optionsInput = document.getElementById("optionsInput");
+  var countEl = document.getElementById("count");
+  var applyBtn = document.getElementById("applyBtn");
+  var shuffleBtn = document.getElementById("shuffleBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var historyList = document.getElementById("historyList");
+  var clearHistoryBtn = document.getElementById("clearHistory");
+
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set: function (key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    }
+  };
+
+  var options = [];
+  var history = [];
+  var rotation = -Math.PI / 2;
+  var spinning = false;
+  var rafId = 0;
+  var size = 0;
+
+  /* ---------- Color helpers ---------- */
+  function hexToRgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    var k = function (n) { return (n + h / 30) % 12; };
+    var a = s * Math.min(l, 1 - l);
+    var f = function (n) {
+      return l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    };
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+  }
+
+  function luminance(rgb) {
+    var c = rgb.map(function (v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+
+  function colorEntries(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var rgb = n <= PALETTE.length
+        ? hexToRgb(PALETTE[i])
+        : hslToRgb((i * 360) / n, 68, i % 2 ? 52 : 58);
+      var lum = luminance(rgb);
+      out.push({
+        fill: "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")",
+        text: lum > 0.5 ? "#1b1b1f" : "#ffffff"
+      });
+    }
+    return out;
+  }
+
+  /* ---------- Drawing ---------- */
+  function fitText(text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    var t = text;
+    while (t.length > 1 && ctx.measureText(t + "…").width > maxW) {
+      t = t.slice(0, -1);
+    }
+    return t + "…";
+  }
+
+  function draw() {
+    if (!size) return;
+    var n = options.length;
+    if (!n) { ctx.clearRect(0, 0, size, size); return; }
+
+    var cx = size / 2;
+    var cy = size / 2;
+    var R = size / 2 - 8;
+    var seg = (Math.PI * 2) / n;
+    var colors = colorEntries(n);
+
+    ctx.clearRect(0, 0, size, size);
+
+    // outer rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.09)";
+    ctx.fill();
+
+    // segments
+    for (var i = 0; i < n; i++) {
+      var a0 = rotation + i * seg;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, a0, a0 + seg);
+      ctx.closePath();
+      ctx.fillStyle = colors[i].fill;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(0,0,0,0.13)";
+      ctx.stroke();
+    }
+
+    // labels
+    var fontSize = Math.max(10, Math.min(30, size * 0.18 * seg));
+    var maxW = R * 0.58;
+    ctx.font = "700 " + fontSize + "px " + FONT_STACK;
+    ctx.textBaseline = "middle";
+
+    for (var j = 0; j < n; j++) {
+      var mid = rotation + (j + 0.5) * seg;
+      var label = fitText(String(options[j]), maxW);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mid);
+      ctx.fillStyle = colors[j].text;
+      ctx.shadowColor = colors[j].text === "#ffffff"
+        ? "rgba(0,0,0,0.35)"
+        : "rgba(255,255,255,0.25)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 1;
+      if (Math.cos(mid) < 0) {
+        // keep label upright on the left half
+        ctx.rotate(Math.PI);
+        ctx.textAlign = "left";
+        ctx.fillText(label, -R * 0.88, 0);
+      } else {
+        ctx.textAlign = "right";
+        ctx.fillText(label, R * 0.88, 0);
+      }
+      ctx.restore();
+    }
+  }
+
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.round(rect.width);
+    if (!w) return;
+    size = w;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  /* ---------- Wheel logic ---------- */
+  function winnerIndex() {
+    var n = options.length;
+    if (!n) return -1;
+    var seg = (Math.PI * 2) / n;
+    var local = (((-Math.PI / 2 - rotation) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return Math.min(n - 1, Math.floor(local / seg));
+  }
+
+  function easeOutQuart(t) {
+    return 1 - Math.pow(1 - t, 4);
+  }
+
+  function setSpinUI(on) {
+    spinning = on;
+    spinBtn.disabled = on;
+    spinBtn.textContent = on ? "…" : "开始";
+    applyBtn.disabled = on;
+    shuffleBtn.disabled = on;
+    resetBtn.disabled = on;
+    canvas.style.cursor = on ? "default" : "pointer";
+  }
+
+  function showResult(label, isWin) {
+    resultEl.textContent = "";
+    resultEl.classList.remove("win");
+    if (isWin) {
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "🎉";
+      var span = document.createElement("span");
+      span.textContent = label;
+      resultEl.appendChild(tag);
+      resultEl.appendChild(span);
+      // restart pop animation
+      void resultEl.offsetWidth;
+      resultEl.classList.add("win");
+    } else {
+      resultEl.textContent = label;
+    }
+  }
+
+  function spin() {
+    if (spinning || !options.length) return;
+
+    setSpinUI(true);
+    showResult("转动中…", false);
+
+    var n = options.length;
+    var seg = (Math.PI * 2) / n;
+    var k = Math.floor(Math.random() * n);
+    var jitter = (Math.random() - 0.5) * seg * 0.7;
+    var targetLocal = (k + 0.5) * seg + jitter;
+    var desired = -Math.PI / 2 - targetLocal;
+
+    var cur = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    var delta = ((desired - cur) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    var turns = 5 + Math.floor(Math.random() * 3); // 5..7 圈
+    var total = delta + turns * Math.PI * 2;
+
+    var start = rotation;
+    var duration = 4200 + Math.random() * 600;
+    var t0 = performance.now();
+
+    function frame(now) {
+      var t = Math.min(1, (now - t0) / duration);
+      rotation = start + total * easeOutQuart(t);
+      draw();
+      if (t < 1) {
+        rafId = requestAnimationFrame(frame);
+      } else {
+        rotation = ((start + total) % (Math.PI * 2));
+        draw();
+        finish();
+      }
+    }
+
+    function finish() {
+      setSpinUI(false);
+      var idx = winnerIndex();
+      var label = options[idx] != null ? options[idx] : "";
+      showResult(label, true);
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) { /* ignore */ } }
+      history.unshift({ label: label, time: Date.now() });
+      history = history.slice(0, MAX_HISTORY);
+      store.set(KEY_HISTORY, history);
+      renderHistory();
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  /* ---------- Persistence & UI ---------- */
+  function normalizeOptions(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var s = String(list[i] == null ? "" : list[i]).trim();
+      if (s) out.push(s.slice(0, 40));
+      if (out.length >= MAX_OPTIONS) break;
+    }
+    return out;
+  }
+
+  function setOptions(list, keepRotation) {
+    options = list;
+    if (!keepRotation) rotation = -Math.PI / 2;
+    optionsInput.value = options.join("\n");
+    countEl.textContent = options.length + " 个";
+    store.set(KEY_OPTIONS, options);
+    showResult("点击「开始」抽奖", false);
+    draw();
+  }
+
+  function applyOptionsFromInput() {
+    if (spinning) return;
+    var lines = optionsInput.value.split(/\r?\n/);
+    var list = normalizeOptions(lines);
+    if (!list || list.length < 2) {
+      showResult("请至少填写 2 个选项", false);
+      countEl.textContent = (list ? list.length : 0) + " 个";
+      return;
+    }
+    setOptions(list, false);
+  }
+
+  function shuffle() {
+    if (spinning) return;
+    var a = options.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    setOptions(a, false);
+  }
+
+  function resetDefaults() {
+    if (spinning) return;
+    setOptions(DEFAULT_OPTIONS.slice(), false);
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts).toLocaleTimeString("zh-CN", { hour12: false });
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function renderHistory() {
+    historyList.textContent = "";
+    for (var i = 0; i < history.length; i++) {
+      var item = history[i];
+      var li = document.createElement("li");
+
+      var idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = String(i + 1);
+
+      var label = document.createElement("span");
+      label.className = "label";
+      label.textContent = item && item.label != null ? item.label : "";
+
+      var time = document.createElement("span");
+      time.className = "time";
+      time.textContent = formatTime(item && item.time);
+
+      li.appendChild(idx);
+      li.appendChild(label);
+      li.appendChild(time);
+      historyList.appendChild(li);
+    }
+  }
+
+  function clearHistory() {
+    history = [];
+    store.set(KEY_HISTORY, history);
+    renderHistory();
+  }
+
+  /* ---------- Init ---------- */
+  function init() {
+    var savedOptions = normalizeOptions(store.get(KEY_OPTIONS, null));
+    if (!savedOptions || savedOptions.length < 2) savedOptions = DEFAULT_OPTIONS.slice();
+
+    var savedHistory = store.get(KEY_HISTORY, []);
+    if (Array.isArray(savedHistory)) {
+      history = savedHistory.filter(function (h) {
+        return h && typeof h.label === "string" && typeof h.time === "number";
+      }).slice(0, MAX_HISTORY);
+    } else {
+      history = [];
+    }
+
+    setOptions(savedOptions, false);
+    renderHistory();
+    resize();
+
+    spinBtn.addEventListener("click", spin);
+    canvas.addEventListener("click", spin);
+    applyBtn.addEventListener("click", applyOptionsFromInput);
+    shuffleBtn.addEventListener("click", shuffle);
+    resetBtn.addEventListener("click", resetDefaults);
+    clearHistoryBtn.addEventListener("click", clearHistory);
+
+    // Ctrl/Cmd + Enter in textarea applies options
+    optionsInput.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        applyOptionsFromInput();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.code !== "Space" || e.repeat) return;
+      var t = e.target;
+      if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
+      e.preventDefault();
+      spin();
+    });
+
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () { resize(); });
+      ro.observe(canvas);
+    }
+    window.addEventListener("resize", resize);
+
+    // Redraw once fonts are ready if needed
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { draw(); });
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
